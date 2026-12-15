@@ -1,28 +1,118 @@
-# Mises à jour proposées par Dependabot, une fois par mois et regroupées : une
-# demande de fusion par dossier, pas une par paquet. Le but est d'être prévenu
-# AVANT que l'étape `npm audit` du CI ne casse, comme le 11/10/2026.
-# Les images de base Docker n'y sont pas : compose-auto-update reconstruit déjà
-# les images quand leur base reçoit un correctif.
+# Mises à jour proposées par Dependabot chaque lundi matin, avec une demande de
+# fusion par appli et par type :
+#   - « correctifs » (versions mineures et correctives) : fusionnés seuls par
+#     `.github/workflows/fusion-auto.yml`, une fois toute la CI verte ;
+#   - « majeures » : elles peuvent casser quelque chose, elles attendent une
+#     relecture et une fusion à la main.
+# `cooldown` : une version n'est proposée que 3 jours après sa sortie, le temps
+# qu'une version cassée soit retirée. Les correctifs de sécurité, activés dans
+# les réglages du dépôt, arrivent eux sans délai.
+#
+# typescript-eslint exige encore TypeScript < 6.1 : le saut vers la 7 casse
+# `npm ci`. Il est ignoré dans chaque appli, à retirer dès qu'il sera supporté.
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: ["/frontend", "/backend", "/admin", "/admin/web"]
+    directory: /frontend
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 3
     groups:
-      dependances:
-        patterns: ["*"]
-    # typescript-eslint exige encore TypeScript < 6.1 : le saut vers la 7 casse
-    # `npm ci` et bloque tout le groupe. À retirer dès qu'il sera supporté.
+      correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
     ignore:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
-    open-pull-requests-limit: 4
+
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 3
+    groups:
+      correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /admin
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 3
+    groups:
+      correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /admin/web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 3
+    groups:
+      correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+
+  # Images de base Docker. compose-auto-update reconstruit déjà les images quand
+  # leur base reçoit un correctif : Dependabot ne sert qu'à prévenir d'une
+  # nouvelle majeure de Node, et ne la fusionne jamais seul.
+  # ⚠️ Changer aussi `node-version` dans `.github/workflows/ci.yml` : Dependabot
+  # ne le fait pas.
+  - package-ecosystem: docker
+    directories: ["/frontend", "/backend", "/admin"]
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 3
+    groups:
+      images:
+        patterns: ["*"]
 
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 3
     groups:
-      actions:
-        patterns: ["*"]
+      correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]

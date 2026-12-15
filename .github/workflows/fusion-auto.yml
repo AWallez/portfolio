@@ -1,0 +1,38 @@
+# Fusion automatique des mises à jour de Dependabot sans risque annoncé.
+#
+# Correctif ou version mineure : la fusion automatique est armée, et GitHub ne
+# fusionne qu'une fois toute la CI verte (la règle du dépôt sur `main` exige les
+# 4 vérifications de `ci.yml`). Version majeure ou image Docker : rien ne se
+# passe, la demande attend une relecture.
+#
+# `pull_request` et non `pull_request_target` : le code de la demande n'est
+# jamais exécuté ici, et une demande venue d'un fork n'obtient aucun droit
+# d'écriture. Pour Dependabot, GitHub accorde ceux demandés dans `permissions`.
+# `fetch-metadata` refuse une demande dont un commit ne vient pas de Dependabot.
+name: Fusion automatique
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  fusion:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Armer la fusion automatique
+        if: >-
+          steps.meta.outputs.package-ecosystem != 'docker' &&
+          (steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+           steps.meta.outputs.update-type == 'version-update:semver-minor')
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
