@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- étape 1 : build du front (web/dist) ----
-FROM node:22-alpine AS webbuild
+FROM node:26-alpine AS webbuild
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
@@ -9,7 +9,7 @@ COPY web/ .
 RUN npm run build
 
 # ---- étape 2 : compilation du serveur (TypeScript → un seul fichier JS) ----
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -19,7 +19,7 @@ RUN npm run build
 # ---- étape 3 : exécution, dépendances de production seulement ----
 # Même patron que backend/ : plus de tsx ni de TypeScript dans l'image, node
 # lance le JS compilé et reçoit le SIGTERM de `docker stop`.
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 # --chown : le COPY préserve les perms source (restrictives sur le NAS) → sans
