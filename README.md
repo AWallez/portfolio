@@ -17,6 +17,7 @@ Portfolio full-stack de **développeur web freelance (React & DevOps)**, conçu,
 - **Accessibilité (WCAG AA)** vérifiée, tests automatisés (Vitest + axe) et **CI GitHub Actions** sur les quatre parties du dépôt
 - **Auto-hébergé** sur NAS domestique (Linux, Docker), HTTPS via Let's Encrypt
 - **Déploiement avec retour arrière** : le script vérifie la configuration, attend que le nouveau conteneur soit sain et remet l'image précédente sinon
+- **Dépendances tenues à jour** : Dependabot propose, la CI tranche, les correctifs partent en ligne seuls le matin ; les majeures attendent une relecture
 
 ## 🏗️ Architecture
 
@@ -90,10 +91,11 @@ Détails dans [`frontend/README.md`](frontend/README.md) et [`backend/README.md`
 
 ## 📦 Déploiement
 
-Toute la stack se déploie via **Docker Compose** depuis `infra/`, avec deux scripts :
+Toute la stack se déploie via **Docker Compose** depuis `infra/`, avec trois scripts :
 
 - **`deploy.sh`** récupère le code et reconstruit les services demandés. Si le nouveau Caddyfile est invalide, il revient au commit précédent. L'image en service est gardée sous `:previous` : si le nouveau conteneur n'est pas sain sous deux minutes, il la remet en place.
-- **`check-drift.sh`**, en cron toutes les 15 minutes, envoie une notification quand ce qui tourne sur le NAS n'est plus ce qu'il y a dans `main`. Il ne déploie rien : la mise en ligne reste manuelle.
+- **`check-drift.sh`**, en cron toutes les 15 minutes, envoie une notification quand un commit écrit à la main n'est pas encore en ligne. Il ne déploie rien.
+- **`maj-dependances.py`** met en ligne chaque matin les mises à jour correctives et mineures des paquets npm proposées par Dependabot, une fois leur CI passée au vert. Une version majeure ou un commit écrit à la main attend un déploiement manuel.
 
 Voir **[`infra/README.md`](infra/README.md)** pour la procédure complète (variables d'environnement, HTTPS, notifications, spécificités NAS).
 

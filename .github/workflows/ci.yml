@@ -135,6 +135,14 @@ jobs:
       - name: shellcheck
         run: shellcheck -s sh infra/*.sh backend/db/migrate.sh
 
+      # Python 3.11, comme sur le NAS
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: tests de maj-dependances.py
+        run: python -m unittest discover -s infra -p "test_*.py" -v
+
       # même image que la production, sans les plugins de l'image locale du NAS
       # (le Caddyfile versionné n'en utilise aucun) ; conf.d/ est vide ici
       - name: caddy validate

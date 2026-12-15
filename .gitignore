@@ -36,3 +36,5 @@ infra/conf.d/*.caddy
 infra/docker-compose.override.yml
 # état du dernier contrôle de check-drift.sh (propre à la machine)
 infra/.drift-state
+# état et verrou de maj-dependances.py (modes, cache des CI, dernier matin)
+infra/.maj-dependances.*

@@ -4,9 +4,10 @@
 #   ./check-drift.sh            # contrôle + notification ntfy si l'état a changé
 #   ./check-drift.sh --dry-run  # affiche l'état, n'envoie rien
 #
-# Posé en cron toutes les 15 min. Il ne déploie RIEN : le déploiement reste
-# manuel et volontaire (décision assumée), ce script ne fait que fermer son seul
-# vrai défaut — pousser un commit et oublier de le mettre en ligne.
+# Posé en cron toutes les 15 min. Il ne déploie RIEN et ne signale que les
+# commits écrits à la main : poussés, puis oubliés. Les mises à jour de
+# Dependabot ont leur propre suivi, maj-dependances.py, qui les met en ligne
+# chaque matin ou prévient quand elles attendent un geste.
 #
 # Pourquoi comparer par service et pas à la tête de main : `deploy.sh web` ne
 # reconstruit que le front. Comparer chaque service à la tête de main ferait
@@ -21,6 +22,7 @@
 set -eu
 
 REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+DEPENDABOT='49699333+dependabot[bot]@users.noreply.github.com'
 STATE="$REPO/infra/.drift-state" # gitignoré
 DRY=${1:-}
 
@@ -76,9 +78,15 @@ while read -r name container path; do
     # valeurs alors que rien n'est en retard. On compte les commits touchant ce
     # chemin entre l'image et main : zéro = à jour, quel que soit le SHA gravé.
     #
-    # Le repli ne peut PAS s'écrire `... | tr … || echo '?'` : le || teste le
-    # dernier maillon du tube, et `tr` réussit même sur une entrée vide.
-    n=$(git_c rev-list --count "$got..origin/main" -- "$path" 2>/dev/null | tr -d '\r')
+    # Les commits de Dependabot ne comptent pas : maj-dependances.py s'en
+    # occupe. L'échec de git (SHA absent de l'historique après un rebase ou un
+    # force-push) se lit sur son code de retour : une sortie vide voudrait
+    # seulement dire « rien en attente ».
+    if auteurs=$(git_c log --format=%ae "$got..origin/main" -- "$path" 2>/dev/null); then
+      n=$(printf '%s' "$auteurs" | tr -d '\r' | grep -cvxF -e "$DEPENDABOT" -e '' || true)
+    else
+      n=""
+    fi
     if [ -z "$n" ]; then # SHA absent de l'historique (rebase, force-push)
       signature="$signature $name=inconnu"
       stale=1
