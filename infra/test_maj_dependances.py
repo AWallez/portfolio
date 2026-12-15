@@ -83,6 +83,8 @@ def runs(conclusion="success", noms=REQUISES):
 
 
 class FauxGitHub:
+    depot = "AWallez/portfolio"
+
     def __init__(self, ci=None, ouvertes=None, panne=False):
         self.ci = ci or {}               # tête → runs
         self.ouvertes = ouvertes or []
@@ -388,6 +390,38 @@ class ModeEtDeployer(Base):
         self.assertEqual(md.lire_etat()["derniere_action"]["echecs"], ["admin"])
 
 
+class Section(unittest.TestCase):
+    """Le rangement de la fenêtre des mises à jour et le compte de la carte."""
+    def plan(self, attente=(), raisons=(), en_service="base"):
+        return md.Plan(md.PAR_ID["api"], en_service, "auto", list(attente), list(raisons))
+
+    def dem(self, genre, ci="verte"):
+        return {"genre": genre, "ci": ci}
+
+    def test_a_jour(self):
+        self.assertEqual(md.section(self.plan(), [], False), "ok")
+
+    def test_correctifs_prets(self):
+        self.assertEqual(md.section(self.plan(attente=["c1"]), [], False), "nuit")
+
+    def test_correctifs_mais_echec_ce_matin(self):
+        self.assertEqual(md.section(self.plan(attente=["c1"]), [], True), "faire")
+
+    def test_en_attente_d_un_geste(self):
+        self.assertEqual(md.section(self.plan(attente=["c1"], raisons=["mode manuel"]), [], False), "faire")
+
+    def test_majeure_ou_image_ouverte(self):
+        self.assertEqual(md.section(self.plan(), [self.dem("majeure")], False), "faire")
+        self.assertEqual(md.section(self.plan(), [self.dem("image")], False), "faire")
+
+    def test_correctifs_ouverts(self):
+        self.assertEqual(md.section(self.plan(), [self.dem("correctifs", "en cours")], False), "savoir")
+        self.assertEqual(md.section(self.plan(), [self.dem("correctifs", "rouge")], False), "faire")
+
+    def test_version_en_service_inconnue(self):
+        self.assertEqual(md.section(self.plan(en_service=None), [], False), "faire")
+
+
 def pr(numero, branche, corps, auto=False, tete="t"):
     return {"number": numero, "title": f"bump {numero}", "html_url": f"https://x/{numero}",
             "created_at": "2026-12-15T12:16:00Z", "head": {"ref": branche, "sha": tete},
@@ -425,6 +459,7 @@ class Releve(Base):
         e = json.loads(sortie.getvalue())
         apps = {a["id"]: a for a in e["apps"]}
         self.assertEqual(e["version"], 1)
+        self.assertEqual(e["depot"], "https://github.com/AWallez/portfolio")
         self.assertFalse(e["occupe"])
         self.assertTrue(apps["api"]["part_seule"])
         self.assertEqual(apps["api"]["attente"][0]["paquets"], [["fastify", "5.6.1", "5.6.3"]])
@@ -435,6 +470,9 @@ class Releve(Base):
         genres = {d["numero"]: (d["genre"], d["ci"]) for d in apps["admin"]["demandes"]}
         self.assertEqual(genres, {20: ("majeure", "verte"), 15: ("image", "rouge"), 23: ("correctifs", "verte")})
         self.assertEqual([(d["numero"], d["fusion_auto"]) for d in e["autres"]], [(16, True)])
+        self.assertEqual({a["id"]: (a["conteneur"], a["etat"]) for a in e["apps"]},
+                         {"web": ("portfolio-web", "faire"), "api": ("portfolio-api", "nuit"),
+                          "admin": ("portfolio-admin", "faire")})
 
     def test_github_injoignable(self):
         git = FauxGit([])

@@ -510,7 +510,7 @@ def cmd_matin(ctx: Contexte, deployer=deploy, notif=notifier) -> int:
                 notif("Portfolio : déploiement du matin en échec",
                       "\n".join(f"{PAR_ID[d['app']].nom} : {d['paquets']}" for d in bilan["echecs"])
                       + "\n\nSi le service ne redémarrait pas sain, deploy.sh a remis l'image "
-                        "précédente. Détail : journalctl -t maj-dependances",
+                        "précédente. Détail : sudo journalctl -t maj-dependances",
                       ["warning"])
 
         # Une seule fois par commit : les mises à jour de Dependabot restées en
@@ -616,6 +616,22 @@ def apps_de_la_demande(pr: dict) -> list[str]:
     return ids
 
 
+def section(plan: Plan, demandes: list[dict], echec_ce_matin: bool) -> str:
+    """Où la fenêtre des mises à jour range l'appli, et ce que compte la carte
+    du portail. Décidé ici, une seule fois, pour que les deux disent la même
+    chose : « faire » attend un geste, « nuit » partira seule à 7 h 30,
+    « savoir » avance sans geste, « ok » est à jour."""
+    if plan.en_service is None:
+        return "faire"
+    if plan.attente:
+        return "nuit" if plan.part_seule and not echec_ce_matin else "faire"
+    # Une majeure ou une image à valider sur GitHub, ou une CI rouge.
+    if any(d["genre"] != "correctifs" or d["ci"] == "rouge" for d in demandes):
+        return "faire"
+    # Des correctifs en route vers la fusion automatique.
+    return "savoir" if demandes else "ok"
+
+
 def cmd_releve(ctx: Contexte, sortie=sys.stdout) -> int:
     """Écrit l'état pour la fenêtre des mises à jour. Ne déploie rien."""
     with verrou(False, 0) as pris:
@@ -630,10 +646,13 @@ def cmd_releve(ctx: Contexte, sortie=sys.stdout) -> int:
         except GitHubIndisponible as e:
             ctx.github_erreur, ouvertes = str(e), []
         plans = planifier(ctx, avec_ci=True)
+        echecs = {e["app"] for e in (ctx.etat.get("matin") or {}).get("echecs", [])}
         apps = []
         for p in plans:
+            demandes = [demande(ctx, pr) for pr in ouvertes if p.app.id in apps_de_la_demande(pr)]
             apps.append({
-                "id": p.app.id, "nom": p.app.nom, "mode": p.mode,
+                "id": p.app.id, "nom": p.app.nom, "conteneur": p.app.conteneur, "mode": p.mode,
+                "etat": section(p, demandes, p.app.id in echecs),
                 "en_service": p.en_service[:7] if p.en_service else None,
                 "cadres": cadres(ctx, p.app, p.en_service) if p.en_service else [],
                 "a_jour": p.a_jour, "part_seule": p.part_seule, "raisons": p.raisons,
@@ -641,11 +660,11 @@ def cmd_releve(ctx: Contexte, sortie=sys.stdout) -> int:
                              "dependabot": a.commit.de_dependabot, "ci": a.ci,
                              "raison": a.raison, "paquets": paquets(a.commit.corps)}
                             for a in p.attente],
-                "demandes": [demande(ctx, pr) for pr in ouvertes
-                             if p.app.id in apps_de_la_demande(pr)],
+                "demandes": demandes,
             })
         export = {
             "version": 1, "releve_le": maintenant(), "occupe": not pris,
+            "depot": f"https://github.com/{ctx.github.depot}",
             "github": ctx.github_erreur, "matin": ctx.etat.get("matin"),
             "derniere_action": ctx.etat.get("derniere_action"), "apps": apps,
             # Les actions GitHub : elles ne partent pas en production.
@@ -676,7 +695,7 @@ def main(argv: list[str]) -> int:
         print(f"✗ {e}", file=sys.stderr)
         if cmd == "matin":    # personne ne regarde le journal à 7 h 30
             notifier("Portfolio : le déploiement du matin n'a pas pu tourner",
-                     f"{e}\n\nDétail : journalctl -t maj-dependances", ["warning"])
+                     f"{e}\n\nDétail : sudo journalctl -t maj-dependances", ["warning"])
         return 1
     print(usage, file=sys.stderr)
     return 2
