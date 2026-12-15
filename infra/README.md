@@ -9,7 +9,7 @@ Toute la stack du portfolio via **Docker Compose** : front, API, base de donnée
 | **caddy** | `caddy:2-alpine` | Reverse proxy public + **HTTPS auto** (Let's Encrypt) | **8081 (HTTP) / 8443 (HTTPS)** — seule entrée publique |
 | **web** | build `../frontend` | Nginx : sert le SPA React et proxy `/api` → `api` | interne uniquement |
 | **api** | build `../backend` | API Fastify : valide → PostgreSQL → ntfy | interne uniquement |
-| **postgres** | `postgres:17-alpine` | Messages du formulaire (table `contacts`) | interne uniquement |
+| **postgres** | `postgres:19-alpine` | Messages du formulaire (table `contacts`) | interne uniquement |
 | **ntfy** | `binwiederhier/ntfy` | Notifications push → 📱 | 8080 (LAN, app ntfy) |
 
 > **Topologie** : seul **Caddy** est public (8081/8443). Le front (`web`), l'API et Postgres ne sont **pas publiés** — ils ne se parlent que par le réseau Docker interne. L'API et le front partageant la même origine (Nginx proxy `/api`), il n'y a **aucun CORS** côté navigateur.

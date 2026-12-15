@@ -22,13 +22,16 @@ x-logging: &logging
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     container_name: portfolio-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      # Depuis Postgres 18, l'image range ses données dans un dossier par version
+      # (/var/lib/postgresql/18/docker…). Ce chemin garde le volume existant.
+      PGDATA: /var/lib/postgresql/data
     # Aucun port publié : Postgres n'est joignable que par l'API via le réseau Docker
     # interne. (Pour un accès admin ponctuel : `docker compose exec postgres psql ...`.)
     volumes:
@@ -47,7 +50,7 @@ services:
   # migrate`. Hors de postgres, seul ce service connaît ce compte : l'API et l'admin
   # n'ont que leurs comptes limités (api_app, admin_app).
   migrate:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     profiles: ["migrate"]
     entrypoint: ["sh", "/db/migrate.sh"]
     environment:
