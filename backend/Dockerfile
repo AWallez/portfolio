@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- étape 1 : compilation (TypeScript → un seul fichier JS, esbuild) ----
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -13,7 +13,7 @@ RUN npm run build
 # recompilaient le TS à chaque démarrage, avec npm en PID 1. Ici, node lance
 # directement le JS déjà compilé : image plus légère, moins de mémoire, et le
 # SIGTERM de `docker stop` arrive au serveur (cf. server.ts).
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 # --chown : le COPY docker préserve les permissions des fichiers SOURCE — sur le

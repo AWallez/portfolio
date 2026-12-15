@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- build : compile le SPA (a besoin de tout le toolchain) ----
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 # couche deps mise en cache tant que les lockfiles ne changent pas
 COPY package.json package-lock.json ./
