@@ -31,7 +31,7 @@ export default function Background() {
     const readAccent = () =>
       getComputedStyle(document.documentElement)
         .getPropertyValue("--accent")
-        .trim() || "#0e9b8c";
+        .trim() || "#006e63";
     let color = readAccent();
     let isLight = !document.documentElement.classList.contains("dark");
 
@@ -209,6 +209,8 @@ export default function Background() {
       <div className="aurora aurora-1" />
       <div className="aurora aurora-2" />
       <div className="aurora aurora-3" />
+      {/* grain qui efface les marches des halos (thème sombre, cf. index.css) */}
+      <div className="grain" />
 
       {/* couche 2 : réseau de particules (canvas), par-dessus l'aurora */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />

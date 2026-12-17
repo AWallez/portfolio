@@ -22,7 +22,7 @@ const LIGHT = {
   ink: "#0a2229",
   muted: "#486169",
   line: "#c8d6d2",
-  accent: "#006d77",
+  accent: "#006e63",
   accentInk: "#ffffff",
   chrome: "#0a2229",
   chromeInk: "#eef3f2",
@@ -31,24 +31,49 @@ const LIGHT = {
   dotOp: 0.7,
 };
 const DARK = {
-  base: "#0d1418",
-  surface: "#121c20",
-  soft: "#0e171b",
+  base: "#0c0f0f",
+  surface: "#121716",
+  soft: "#0f1212",
   ink: "#e6edf3",
   muted: "#8b98a5",
-  line: "#1f2a30",
-  accent: "#14b8a6",
+  line: "#1e2523",
+  accent: "#479e92",
   accentInk: "#07221f",
-  chrome: "#06121a",
+  chrome: "#0a0d0d",
   chromeInk: "#e6edf3",
   shadow: "#000000",
   shadowOp: 0.45,
   dotOp: 0.8,
+  // Fonds de bloc neutres, comme en clair (cf. neutralWashes)
+  wash: "#ffffff",
+  washK: 0.52,
 };
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
+
+// Thème sombre : fonds de bloc neutres, comme en clair. En clair, un fond
+// coloré à 8-20 % sur du blanc reste une nuance de blanc, et seuls les
+// éléments (contours, textes, barres, points) sont en couleur. Sur du noir, la
+// même transparence donnait des blocs vert ou rouge sombre. En sombre, tout
+// remplissage coloré sous 30 % d'opacité devient donc un voile blanc : washK
+// (0,52) donne le même écart de clarté qu'en clair (voile de 12 % : -0,062 sur
+// du blanc, +0,062 sur la carte sombre). Les couleurs neutres ne bougent pas.
+function isNeutral(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return Math.max(r, g, b) - Math.min(r, g, b) <= 40;
+}
+function neutralWashes(svg, p) {
+  if (!p.wash) return svg;
+  return svg.replace(/<(rect|circle|ellipse|path|polygon)\b[^>]*>/g, (el) =>
+    el.replace(/fill="(#[0-9a-fA-F]{6})" fill-opacity="([0-9.]+)"/, (m, col, op) => {
+      const a = Number(op);
+      if (a >= 0.3 || isNeutral(col)) return m;
+      return `fill="${p.wash}" fill-opacity="${+(a * p.washK).toFixed(3)}"`;
+    }),
+  );
+}
 const SANS = `font-family="'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif"`;
 const MONO = `font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"`;
 
@@ -1656,14 +1681,14 @@ for (const [name, build] of Object.entries(BUILDERS)) {
   ]) {
     if (NO_LANG.has(name)) {
       const uid = `${name}-${theme}`;
-      writeFileSync(`${dir}/${theme}.svg`, uniquify(build(palette, "en"), uid));
+      writeFileSync(`${dir}/${theme}.svg`, uniquify(neutralWashes(build(palette, "en"), palette), uid));
       console.log("ok", `${name}/${theme}.svg`);
     } else {
       for (const lang of ["fr", "en"]) {
         const uid = `${name}-${theme}-${lang}`;
         writeFileSync(
           `${dir}/${theme}-${lang}.svg`,
-          uniquify(build(palette, lang), uid),
+          uniquify(neutralWashes(build(palette, lang), palette), uid),
         );
         console.log("ok", `${name}/${theme}-${lang}.svg`);
       }
@@ -1682,7 +1707,7 @@ for (const [name, build] of Object.entries(VERTICAUX)) {
       const suffixe = lang ? `${theme}-v-${lang}` : `${theme}-v`;
       writeFileSync(
         `${dir}/${suffixe}.svg`,
-        uniquify(build(palette, lang ?? "en"), `${name}-${suffixe}`),
+        uniquify(neutralWashes(build(palette, lang ?? "en"), palette), `${name}-${suffixe}`),
       );
       console.log("ok", `${name}/${suffixe}.svg`);
     }

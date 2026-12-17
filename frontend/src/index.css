@@ -10,17 +10,32 @@
   --ink: #0a2229;
   --muted: #486169;
   --line: #c8d6d2;
-  --accent: #006d77;
+  /* Vert canard choisi en comparant un écran SDR et un écran HDR : même
+     clarté que l'ancien #006d77, mais teinte ramenée de 206° (côté bleu, qui
+     virait au bleu en HDR) à 183° (OKLCH), celle du vert du CV.
+     Texte sur le fond : 5,5:1. Texte des badges : 4,8:1 au repos, 4,1:1 au
+     survol, sous le seuil AA du petit texte (choix délibéré). */
+  --accent: #006e63;
 }
 .dark {
   /* thème sombre */
   color-scheme: dark;
-  --base: #0d1418;
-  --surface: #121c20;
+  /* Quasi-noir avec la même pointe de canard que le fond clair (teinte 183°,
+     saturation 0,006) : comme en clair, la couleur vient des halos et de
+     l'accent, pas du fond. L'ancien fond bleuté (233°) tirait les halos vers
+     le bleu. Pas de noir pur : sur OLED, les pixels éteints marqueraient le
+     bord des halos. Textes inchangés. */
+  --base: #0c0f0f;
+  --surface: #121716;
   --ink: #e6edf3;
   --muted: #8b98a5;
-  --line: #1f2a30;
-  --accent: #14b8a6;
+  --line: #1e2523;
+  /* Miroir exact de l'accent clair #006e63 : même teinte (183°), même
+     saturation, et même écart de clarté avec le fond (0,477 en OKLCH),
+     au-dessus du noir au lieu d'en dessous du blanc. Contraste : 6,0:1 sur
+     le fond, 5,7:1 sur les cartes ; texte des badges au survol 4,2:1, sous
+     le seuil AA du petit texte (choix délibéré, comme en clair). */
+  --accent: #479e92;
 }
 
 @theme inline {
@@ -121,13 +136,68 @@
 :root .aurora-3 {
   opacity: 0.2;
 }
+/* Thème sombre : sur un fond presque noir, un halo ne dispose que d'une
+   vingtaine de niveaux de couleur (trois fois moins qu'en clair), et tout
+   défaut de son dégradé se voyait en anneaux, surtout en HDR, qui éclaircit
+   les tons sombres. D'où trois choix, liés entre eux :
+   - un profil en cloche (gaussienne, 17 arrêts) au lieu du disque flouté :
+     le flou, calculé en basse résolution puis agrandi, et un dégradé à
+     quelques arrêts cassent la pente, et l'œil voit un anneau à chaque
+     cassure (bandes de Mach) ;
+   - le grain (.grain) pour effacer les marches restantes ;
+   - des halos FIXES : sous un grain immobile, un halo qui bouge fait
+     basculer les points d'une nuance à l'autre, et tout scintille.
+   `scale` rend l'emprise qu'avait le flou. Sans calque à part (will-change),
+   le halo fixe est peint directement dans la page, en une seule passe. */
+.dark .aurora {
+  filter: none;
+  scale: 1.8;
+  animation: none;
+  will-change: auto;
+  background: radial-gradient(
+    closest-side,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--accent) 98.4%, transparent) 6.25%,
+    color-mix(in srgb, var(--accent) 93.8%, transparent) 12.5%,
+    color-mix(in srgb, var(--accent) 86.6%, transparent) 18.75%,
+    color-mix(in srgb, var(--accent) 77.5%, transparent) 25%,
+    color-mix(in srgb, var(--accent) 67.1%, transparent) 31.25%,
+    color-mix(in srgb, var(--accent) 56.2%, transparent) 37.5%,
+    color-mix(in srgb, var(--accent) 45.5%, transparent) 43.75%,
+    color-mix(in srgb, var(--accent) 35.6%, transparent) 50%,
+    color-mix(in srgb, var(--accent) 26.9%, transparent) 56.25%,
+    color-mix(in srgb, var(--accent) 19.5%, transparent) 62.5%,
+    color-mix(in srgb, var(--accent) 13.5%, transparent) 68.75%,
+    color-mix(in srgb, var(--accent) 8.9%, transparent) 75%,
+    color-mix(in srgb, var(--accent) 5.4%, transparent) 81.25%,
+    color-mix(in srgb, var(--accent) 2.9%, transparent) 87.5%,
+    color-mix(in srgb, var(--accent) 1.2%, transparent) 93.75%,
+    transparent 100%
+  );
+}
+/* plus discrets qu'avant (0,18 / 0,13 / 0,10) : ils ressortaient trop */
 .dark .aurora-1 {
-  opacity: 0.18;
+  opacity: 0.12;
 }
 .dark .aurora-2 {
-  opacity: 0.13;
+  opacity: 0.09;
 }
 .dark .aurora-3 {
+  opacity: 0.07;
+}
+
+/* Grain très fin, thème sombre seulement : des points noirs à peine opaques
+   qui tramisent les dégradés des halos. Il ne fait qu'assombrir, donc le noir
+   du fond reste noir. Fichier servi par le site (la CSP refuse les data:). */
+.grain {
+  display: none;
+}
+.dark .grain {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: url("/grain.svg") repeat;
+  background-size: 160px 160px;
   opacity: 0.1;
 }
 

@@ -159,7 +159,7 @@ export default function CvModal({ onClose }: Props) {
             ref={viewerRef}
             {...zoomHandlers}
             className="relative flex touch-none select-none items-center overflow-hidden
-                       rounded shadow-md bg-white dark:bg-[#0d1418]"
+                       rounded shadow-md bg-white dark:bg-[#0c0f0f]"
             style={{
               width: largeur,
               height: zone,
